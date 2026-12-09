@@ -908,9 +908,13 @@ const PHONE = TOUCH && !window.claude;
 const SHARE_MAX = 10; // 크롬은 한 번에 10개까지만 보낼 수 있습니다
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const many = { files: [], kind: "gif", urls: [] };
+// 같은 이름을 또 받으면 폰 크롬이 파일마다 ‘다시 다운로드할까요?’를 묻습니다. 받을 때마다 시각을 붙여 이름이 겹치지 않게 합니다
+const stamp = () => { const d = new Date(), p = (v) => String(v).padStart(2, "0"); return p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
+const stamped = (name, st) => name.replace(/(\.[a-z0-9]+)$/i, `_${st}$1`);
 async function saveEach(files, step) {
+  const st = stamp();
   for (let i = 0; i < files.length; i++) {
-    download(files[i].name, files[i]);
+    download(stamped(files[i].name, st), files[i]);
     if (files.length > 1) { if (step) step(i + 1); await sleep(i ? 300 : 900); }
   }
 }
@@ -930,7 +934,7 @@ async function deliver(files, kind, saveNow) {
     img.src = url; img.alt = `${i + 1}번째 그림`; img.tabIndex = 0; img.setAttribute("role", "button");
     const go = async () => {
       if (!canSave) { try { await navigator.share({ files: [f] }); } catch (e) { shareFail(e); } }
-      else { download(f.name, f); $("manyHint").textContent = `저장했어요 · ${f.name}`; }
+      else { download(stamped(f.name, stamp()), f); $("manyHint").textContent = `저장했어요 · ${f.name}`; }
     };
     img.addEventListener("click", go);
     img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
