@@ -705,16 +705,27 @@ function gifBytes(src) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   const gif = GIFEncoder();
-  for (let f = 0; f < FRAMES; f++) {
-    drawFrame(ctx, src, f / FRAMES, S.fx, w, h);
-    if (S.gifBg === "white") { // 가장 무난한 꼴: 흰 바탕 위의 온전한 그림. 투명을 못 그리는 앱에서도 그대로 보입니다
+  if (S.gifBg === "white") {
+    // 가장 무난한 꼴(버전 1과 같은 구조): 흰 바탕 위의 온전한 그림, 색상표는 파일 전체에 하나, 투명 없음
+    const frames = [];
+    for (let f = 0; f < FRAMES; f++) {
+      drawFrame(ctx, src, f / FRAMES, S.fx, w, h);
       ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
       ctx.globalCompositeOperation = "source-over";
-      const full = ctx.getImageData(0, 0, w, h).data, pal = quantize(full, 256);
-      for (const c of pal) if (c[0] > 246 && c[1] > 246 && c[2] > 246) c[0] = c[1] = c[2] = 255;
-      gif.writeFrame(applyPalette(full, pal), w, h, { palette: pal, delay: S.delay, repeat: 0 });
-      continue;
+      frames.push(ctx.getImageData(0, 0, w, h).data);
     }
+    // 모든 장에서 고르게 뽑은 점들로 색상표 하나를 만듭니다
+    const step = Math.max(1, Math.round((w * h * FRAMES) / 300000)), sample = new Uint8ClampedArray(Math.ceil((w * h) / step) * FRAMES * 4);
+    let n = 0;
+    for (const d of frames) for (let px = 0; px < w * h; px += step) { const i = px * 4; sample[n++] = d[i]; sample[n++] = d[i + 1]; sample[n++] = d[i + 2]; sample[n++] = 255; }
+    const pal = quantize(sample.subarray(0, n), 256);
+    for (const col of pal) if (col[0] > 246 && col[1] > 246 && col[2] > 246) col[0] = col[1] = col[2] = 255;
+    frames.forEach((d, f) => gif.writeFrame(applyPalette(d, pal), w, h, f ? { delay: S.delay } : { palette: pal, delay: S.delay, repeat: 0 }));
+    gif.finish();
+    return gif.bytes();
+  }
+  for (let f = 0; f < FRAMES; f++) {
+    drawFrame(ctx, src, f / FRAMES, S.fx, w, h);
     const data = ctx.getImageData(0, 0, w, h).data;
     // 투명한 곳은 색 계산에서 빼고, 마지막 색 하나를 투명 전용으로 씁니다
     const opaque = [], mask = new Uint8Array(w * h);
