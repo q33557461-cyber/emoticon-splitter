@@ -896,6 +896,40 @@ async function saveEach(files, step) {
     if (files.length > 1) { if (step) step(i + 1); await sleep(i ? 300 : 900); }
   }
 }
+// 갤러리 앨범에 바로 저장: 폴더를 한 번 골라 두면 그 안의 ‘이모티콘’ 폴더에 직접 써 넣습니다 (안드로이드 크롬 132 이상)
+const CAN_ALBUM = PHONE && !IS_IOS && !IN_APP && typeof window.showDirectoryPicker === "function";
+const ALBUM = "이모티콘";
+const kv = (mode, fn) => new Promise((res, rej) => {
+  const open = indexedDB.open("emoticon-splitter", 1);
+  open.onupgradeneeded = () => open.result.createObjectStore("kv");
+  open.onerror = () => rej(open.error);
+  open.onsuccess = () => {
+    try {
+      const tx = open.result.transaction("kv", mode), rq = fn(tx.objectStore("kv"));
+      tx.oncomplete = () => res(rq.result); tx.onerror = tx.onabort = () => rej(tx.error);
+    } catch (e) { rej(e); }
+  };
+});
+const albumKnown = () => { try { return localStorage.getItem("albumSet") === "1"; } catch (_) { return false; } };
+async function saveAlbum(files, step) {
+  let root = await kv("readonly", (st) => st.get("album")).catch(() => null);
+  if (root) { // 전에 고른 폴더: 이번에도 써도 되는지 한 번 묻습니다
+    let ok = await root.queryPermission({ mode: "readwrite" });
+    if (ok !== "granted") ok = await root.requestPermission({ mode: "readwrite" });
+    if (ok !== "granted") { await kv("readwrite", (st) => st.delete("album")).catch(() => {}); throw new DOMException("denied", "NotAllowedError"); }
+  } else {
+    root = await window.showDirectoryPicker({ id: "emoticon", mode: "readwrite", startIn: "pictures" });
+    await kv("readwrite", (st) => st.put(root, "album")).catch(() => {});
+  }
+  const dir = root.name === ALBUM ? root : await root.getDirectoryHandle(ALBUM, { create: true });
+  for (let i = 0; i < files.length; i++) {
+    const w = await (await dir.getFileHandle(files[i].name, { create: true })).createWritable();
+    await w.write(files[i]); await w.close();
+    if (step) step(i + 1);
+  }
+  try { localStorage.setItem("albumSet", "1"); } catch (_) {}
+  return root.name;
+}
 const shareFail = (e) => { if (!e || e.name !== "AbortError") $("manyHint").textContent = "보내기 창을 열 수 없었어요. 그림을 길게 눌러 저장해 주세요."; };
 async function deliver(files, kind, saveNow) {
   status("", 0);
@@ -924,7 +958,7 @@ async function deliver(files, kind, saveNow) {
   where.innerHTML = !canSave
     ? "<div><b>보내거나 저장하려면</b>보내기 창에서 카카오톡을 고르면 바로 보내지고, ‘이미지 저장’을 고르면 사진 앱에 들어갑니다.</div>"
     : IS_IOS ? "<div><b>저장된 곳</b>‘파일’ 앱의 다운로드 폴더예요.</div>"
-    : "<div><b>저장된 곳</b>‘내 파일’ 앱의 다운로드(Download) 폴더예요. 갤러리에서는 ‘다운로드’ 앨범에 보입니다.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요.</div>";
+    : "<div><b>저장된 곳</b>갤러리 앱 › 앨범 › ‘다운로드’(Download)에 들어 있어요. 앨범이 안 보이면 ‘모두 보기’를 눌러 보세요.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요.</div>";
   acts.textContent = "";
   const button = (label, primary, fn) => {
     const el = document.createElement("button");
@@ -941,6 +975,34 @@ async function deliver(files, kind, saveNow) {
       where.hidden = false; where.scrollIntoView({ block: "nearest" });
     };
     acts.appendChild(button(n === 1 ? "폰에 저장" : `${n}개 모두 폰에 저장`, true, save));
+  }
+  if (canSave && CAN_ALBUM) {
+    const idle = `‘${ALBUM}’ 앨범에 저장 <span>시험 기능</span>`;
+    const el = button("", false, async () => {
+      if (!albumKnown() && !el.dataset.armed) { // 처음에는 무엇을 누를지 먼저 알려 줍니다
+        el.dataset.armed = "1"; el.textContent = "폴더 고르러 가기";
+        where.hidden = false;
+        where.innerHTML = `<div><b>처음 한 번만 폴더를 정합니다</b>다음 화면에서 ‘Pictures’(사진) 폴더를 열고, 아래의 ‘이 폴더 사용’ → ‘허용’을 눌러 주세요. 그 안에 ‘${ALBUM}’ 앨범이 만들어집니다.</div>`;
+        where.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      el.disabled = true;
+      try {
+        const root = await saveAlbum(files, (i) => { el.textContent = `앨범에 넣는 중 ${i}/${n}`; });
+        el.textContent = "앨범에 저장했어요 · 다시 저장";
+        where.hidden = false;
+        where.innerHTML = `<div><b>저장된 곳</b>갤러리 앱 › 앨범 › ‘${ALBUM}’이에요. 바로 안 보이면 갤러리를 닫았다가 다시 열어 주세요.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범 › ‘${ALBUM}’에서 고르세요.</div>`;
+        where.scrollIntoView({ block: "nearest" });
+      } catch (e) {
+        el.innerHTML = idle;
+        if (!e || e.name !== "AbortError") {
+          console.error(e);
+          $("manyHint").textContent = `앨범에 바로 넣지 못했어요(${(e && e.name) || "오류"}). 위의 ‘폰에 저장’을 써 주세요.`;
+        }
+      } finally { el.disabled = false; }
+    });
+    el.innerHTML = idle;
+    acts.appendChild(el);
   }
   let parts = 0;
   if (CAN_SHARE) {
