@@ -278,10 +278,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
       <section class="slab stage" aria-label="나눈 모습">
         <div class="stage-bar">
           <span class="info" id="info">불러오는 중…</span>
-          <div class="seg sm" role="group" aria-label="보기 방식" id="viewSeg">
-            <button type="button" data-view="cells" aria-pressed="true">나눈 모습</button>
-            <button type="button" data-view="lines" aria-pressed="false">자르는 선</button>
-          </div>
         </div>
         <div class="stage-body" id="stageBody">
           <div class="cells" id="cells"></div>
@@ -293,7 +289,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
 
     <aside class="slab side" aria-label="메뉴">
       <section class="sec">
-        <h2><b>1</b>움직임 <small>누르면 바로 움직여요</small></h2>
+        <h2><b>1</b>움직임 <small>열 가지 · 누르면 바로 움직여요</small></h2>
         <div class="fx" id="fx" role="group" aria-label="움직임"></div>
         <div class="row">
           <span class="lbl">빠르기</span>
@@ -335,10 +331,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
           </div>
         </div>
         <div class="row">
-          <label for="tol">지우는 정도</label>
-          <input type="range" id="tol" min="5" max="120" value="40"><span class="val" id="tolV">40</span>
-        </div>
-        <div class="row">
           <label for="sizeSel">크기</label>
           <select class="sel" id="sizeSel">
             <option value="360,360" selected>카카오 · 360×360</option>
@@ -349,20 +341,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
             <option value="orig">원본 칸 크기 그대로</option>
           </select>
         </div>
-        <div class="row">
-          <label for="cols">칸 수 직접</label>
-          <input class="num" type="number" id="cols" min="1" max="12" value="4" aria-label="가로 칸 수"><span>×</span>
-          <input class="num" type="number" id="rows" min="1" max="12" value="4" aria-label="세로 칸 수">
-        </div>
-        <div class="row">
-          <label for="margin">바깥 여백</label>
-          <input type="range" id="margin" min="0" max="15" step="0.5" value="0"><span class="val" id="marginV">0%</span>
-        </div>
-        <div class="row">
-          <label for="gutter">칸 사이</label>
-          <input type="range" id="gutter" min="0" max="20" step="0.5" value="0"><span class="val" id="gutterV">0%</span>
-        </div>
-        <p class="hint">그림이 선에 걸려 잘리면 바깥 여백과 칸 사이를 조절하세요. 조절하는 동안에는 자르는 선이 보입니다.</p>
       </details>
 
       <p class="foot-note">가입이나 로그인 없이 쓰는 도구입니다. 그림은 내 기기 안에서만 처리되고 어디에도 올라가지 않습니다. 폰에서는 브라우저 메뉴의 ‘홈 화면에 추가’를 누르면 앱처럼 쓸 수 있어요.</p>
@@ -418,7 +396,8 @@ import { GIFEncoder, quantize, applyPalette } from "https://cdn.jsdelivr.net/npm
 
 const $ = (id) => document.getElementById(id);
 const GRIDS = [[4, 4], [3, 3], [2, 2], [4, 2], [2, 4]];
-const FX = [["bounce", "통통"], ["wobble", "갸우뚱"], ["pulse", "두근"], ["shake", "부르르"], ["float", "둥실"]];
+const FX = [["bounce", "통통"], ["wobble", "갸우뚱"], ["pulse", "두근"], ["shake", "부르르"], ["float", "둥실"],
+  ["spin", "빙글"], ["jelly", "말랑"], ["dance", "덩실"], ["pop", "뿅"], ["sway", "살랑"]];
 const SPEED = { slow: 100, normal: 70, fast: 45 };   // 프레임 한 장의 길이(ms)
 const FRAMES = 14;                                   // 한 바퀴 프레임 수
 const PAD = 12;                                      // 안쪽 여백(%) — 움직여도 잘리지 않을 만큼
@@ -633,7 +612,7 @@ function drawSheet(bw, bh, dpr) {
 function setView(v) {
   if (S.view === v && $("sheet").hidden === (v === "cells")) return;
   S.view = v; $("cells").hidden = v !== "cells"; $("sheet").hidden = v !== "lines";
-  press($("viewSeg"), "view", v); fit();
+  fit();
 }
 new ResizeObserver(() => fit()).observe($("stageBody"));
 
@@ -646,6 +625,16 @@ function motion(fx, t) {
     case "pulse": return { s: 1 + 0.10 * Math.sin(TAU * t) };
     case "shake": return { dx: 0.05 * Math.sin(TAU * 3 * t), rot: 0.03 * Math.sin(TAU * 3 * t + 1) };
     case "float": return { dy: -0.06 * Math.sin(TAU * t), rot: 0.04 * Math.sin(TAU * t + 1.2) };
+    // 아래 다섯 가지는 첫 장이 반듯한 원래 모습입니다 (카톡은 누르기 전에 첫 장을 보여 줍니다)
+    case "spin": return { rot: TAU * t, s: 0.9 };
+    case "jelly": { const k = 0.09 * Math.sin(TAU * 2 * t); return { sx: 1 + k, sy: 1 - k, anchor: "bottom" }; }
+    case "dance": return { rot: 0.12 * Math.sin(TAU * t), dy: -0.07 * Math.abs(Math.sin(TAU * t)), anchor: "bottom" };
+    case "pop": { // 잠깐 작아졌다가 뿅 하고 커집니다
+      const u = t < 0.55 ? 0 : (t - 0.55) / 0.45;
+      const s = u === 0 ? 1 : u < 0.25 ? 1 - 0.4 * (u / 0.25) : u < 0.7 ? 0.6 + 0.52 * Math.sin(Math.PI / 2 * (u - 0.25) / 0.45) : 1.12 - 0.12 * ((u - 0.7) / 0.3);
+      return { s };
+    }
+    case "sway": return { dx: 0.07 * Math.sin(TAU * t), rot: 0.06 * Math.sin(TAU * t) };
     default: return {};
   }
 }
@@ -996,13 +985,9 @@ function press(container, attr, value) {
 $("gridChips").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const [c, r] = b.dataset.g.split(",").map(Number);
-  S.cols = c; S.rows = r; $("cols").value = c; $("rows").value = r;
+  S.cols = c; S.rows = r;
   press($("gridChips"), "g", b.dataset.g); S.pop = true; setView("cells"); doSplit();
 });
-["cols", "rows"].forEach((id) => $(id).addEventListener("input", () => {
-  S[id] = Math.min(12, Math.max(1, Math.round(+$(id).value) || 1));
-  press($("gridChips"), "g", `${S.cols},${S.rows}`); S.pop = true; resplit();
-}));
 $("fx").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   S.fx = b.dataset.fx; press($("fx"), "fx", S.fx); setView("cells"); updateSel();
@@ -1011,7 +996,6 @@ $("speedSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   S.delay = SPEED[b.dataset.sp]; press($("speedSeg"), "sp", b.dataset.sp); S.dirty = true;
 });
-$("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
 $("gifBgSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   S.gifBg = b.dataset.gb; press($("gifBgSeg"), "gb", S.gifBg);
@@ -1020,12 +1004,7 @@ $("bgSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   S.bg = b.dataset.bg; press($("bgSeg"), "bg", S.bg); setView("cells"); resplit();
 });
-$("tol").addEventListener("input", () => { S.tol = +$("tol").value; $("tolV").textContent = S.tol; setView("cells"); resplit(); });
 $("sizeSel").addEventListener("change", () => { S.sizeMode = $("sizeSel").value; resplit(); });
-["margin", "gutter"].forEach((id) => {
-  $(id).addEventListener("input", () => { S[id] = +$(id).value; $(id + "V").textContent = S[id] + "%"; setView("lines"); fit(); resplit(); });
-  $(id).addEventListener("change", () => setView("cells")); // 손을 떼면 나눈 모습으로 돌아갑니다
-});
 
 loadSample();
 try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); } catch (_) {}
