@@ -317,7 +317,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
           <button class="btn" id="savePng" type="button"><b class="long">멈춘 그림&nbsp;</b>PNG 저장</button>
         </div>
         <div class="status"><span id="status"></span><div class="bar"><i id="barFill"></i></div></div>
-        <p class="knote">저장한 GIF는 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다. <button class="link" data-tip type="button">왜 그런가요?</button></p>
+        <p class="knote">카톡 대화방에서는 이미지를 눌러야 움직입니다.</p>
         <p class="hint">묶음(ZIP)은 압축을 푼 뒤에 쓰세요. <button class="link" id="selAll" type="button">뺀 그림 모두 다시 넣기</button></p>
       </section>
 
@@ -401,19 +401,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
     <p class="hint" id="manyHint"></p>
     <button class="link" id="manyZip" type="button">ZIP 한 묶음으로 받기</button>
   </div>
-</dialog>
-<dialog class="one" id="tip" aria-labelledby="tipTitle">
-  <div class="one-head">
-    <h2 id="tipTitle">카톡에서는 눌러야 움직여요</h2>
-    <button class="btn one-x" type="button" aria-label="닫기">✕</button>
-  </div>
-  <div class="where">
-    <div><b>왜 그런가요</b>카카오톡은 사진으로 보낸 GIF를 대화방에서 멈춘 그림으로 보여 주고, 눌러야 움직이는 경우가 많습니다. 파일이 잘못된 것이 아니에요.</div>
-    <div><b>보내자마자 움직이게 하려면</b>저장한 GIF를 텔레그램 대화방에 보내면 누르지 않아도 바로 움직입니다.</div>
-    <div><b>카톡 이모티콘 창에 넣으려면</b>카카오 이모티콘 스튜디오에 제안해 심사를 통과해야 합니다. 혼자만 쓰는 등록은 없고, AI로 만든 그림은 지금 받지 않습니다.</div>
-  </div>
-  <div class="one-acts"><button class="btn primary" id="tipOk" type="button">확인</button></div>
-  <div class="one-foot"></div>
 </dialog>
 <dialog class="one" id="out" aria-labelledby="outTitle">
   <div class="one-head">
@@ -842,8 +829,6 @@ document.querySelectorAll("dialog.one").forEach((d) => {
   d.querySelector(".one-x").addEventListener("click", () => d.close());
 });
 
-document.querySelectorAll("[data-tip]").forEach((b) => b.addEventListener("click", () => $("tip").showModal()));
-$("tipOk").addEventListener("click", () => $("tip").close());
 
 /* ---------- 그림 하나: 크게 보고 그것만 저장하거나 보내기 ---------- */
 const one = { cell: null, el: null, file: null, url: "", ctx: $("oneCv").getContext("2d") };
@@ -861,7 +846,7 @@ function openOne(cell, el) {
   $("oneGif").innerHTML = moving ? "움직이는 GIF 저장" : "움직이는 GIF 저장 <span>움직임을 먼저 고르세요</span>";
   $("oneHint").textContent = (IN_APP ? "여기서는 저장이 막혀 있어요. 그림을 길게 눌러 저장해 보고, 안 되면 다른 브라우저로 열어 주세요."
     : TOUCH ? "저장한 뒤 카톡의 사진 보내기에서 고르세요. 그림을 길게 눌러 저장할 수도 있습니다."
-    : "받은 파일을 카톡 대화창에 끌어다 놓으면 보낼 수 있어요.") + (moving ? " 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다." : "");
+    : "받은 파일을 카톡 대화창에 끌어다 놓으면 보낼 수 있어요.") + (moving ? " 카톡 대화방에서는 이미지를 눌러야 움직입니다." : "");
   syncOneToggle();
   // 실제 파일을 미리 만들어 그림 자리에 보여 줍니다. 폰에서는 길게 눌러 저장할 수도 있습니다
   setTimeout(async () => {
@@ -940,13 +925,13 @@ async function deliver(files, kind, saveNow) {
     img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     grid.appendChild(img);
   });
-  $("manyTip").textContent = (kind === "gif" ? "지금 보이는 그대로 움직이는 파일입니다. 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다. " : "움직이지 않는 그림(PNG)입니다. ")
+  $("manyTip").textContent = (kind === "gif" ? "지금 보이는 그대로 움직이는 파일입니다. 카톡 대화방에서는 이미지를 눌러야 움직입니다. " : "움직이지 않는 그림(PNG)입니다. ")
     + (canSave ? "그림을 누르면 그 그림만 저장됩니다." : "그림을 누르면 그 그림만 보낼 수 있어요.");
   where.hidden = canSave;
   where.innerHTML = !canSave
     ? "<div><b>보내거나 저장하려면</b>보내기 창에서 카카오톡을 고르면 바로 보내지고, ‘이미지 저장’을 고르면 사진 앱에 들어갑니다.</div>"
     : IS_IOS ? "<div><b>저장된 곳</b>‘파일’ 앱의 다운로드 폴더예요.</div>"
-    : "<div><b>저장된 곳</b>갤러리 앱 › 앨범 › ‘다운로드’(Download)에 들어 있어요. 앨범이 안 보이면 ‘모두 보기’를 눌러 보세요.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요." + (kind === "gif" ? " 카톡 대화방에서는 눌러야 움직입니다.</div><div><b>텔레그램으로 보내면</b>대화방에서 누르지 않아도 바로 움직입니다.</div>" : "</div>");
+    : "<div><b>저장된 곳</b>갤러리 앱 › 앨범 › ‘다운로드’(Download)에 들어 있어요. 앨범이 안 보이면 ‘모두 보기’를 눌러 보세요.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요." + (kind === "gif" ? " 카톡 대화방에서는 이미지를 눌러야 움직입니다." : "") + "</div>";
   acts.textContent = "";
   const button = (label, primary, fn) => {
     const el = document.createElement("button");
