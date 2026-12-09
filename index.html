@@ -185,7 +185,7 @@ dialog.one::backdrop{background:rgba(37,35,63,.5)}
 .one-pv canvas,.one-pv img{display:block;border-radius:16px;background:linear-gradient(160deg,var(--tile),var(--tile-2));box-shadow:0 5px 0 var(--edge),0 12px 14px -6px var(--shade),inset 0 1.5px 0 var(--gloss)}
 .one-acts{display:grid;gap:12px;padding:0 16px}
 .one-head+.one-acts{padding-top:16px}
-.one-body{margin:10px 16px 16px;color:var(--ink-2);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.one-body{margin:10px 16px 16px;color:var(--ink);font-size:15px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
 .one-acts .btn{width:100%;padding:12px;font-size:16px}
 .where{margin:16px 16px 0;padding:2px 14px;border-radius:16px;background:linear-gradient(var(--tray-deep),var(--tray) 42%);box-shadow:inset 0 3px 7px var(--shade),inset 0 -1.5px 0 var(--gloss)}
 .where div{padding:11px 0;color:var(--ink);font-size:14.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
@@ -442,7 +442,7 @@ function toast(msg) {
 function status(msg, pct) { $("status").textContent = msg; $("barFill").style.width = (pct || 0) + "%"; }
 
 /* ---------- 시트 불러오기: 버튼 / 끌어다 놓기 / 붙여넣기 / 예시 ---------- */
-$("pick").addEventListener("click", () => $("file").click());
+$("pick").addEventListener("click", () => { if (IN_APP && !downloads) openOut(); else $("file").click(); }); // 앱 안 화면에서는 올리기 전에 먼저 옮겨 가게 합니다
 $("file").addEventListener("change", (e) => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ""; });
 let dragN = 0;
 addEventListener("dragenter", (e) => { e.preventDefault(); dragN++; $("veil").hidden = false; });
@@ -785,17 +785,26 @@ try {
 } catch (_) {}
 const addr = () => location.href.split("#")[0];
 function openExternal() { // 카톡 안 화면에서 크롬·사파리로 넘기기
-  if (IN_KAKAO) location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(addr());
+  if (IN_KAKAO) {
+    location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(addr());
+    // 안드로이드에서 넘어가지 않았으면 크롬으로 한 번 더 시도합니다
+    if (!IS_IOS) setTimeout(() => { if (!document.hidden) location.href = "intent://" + addr().replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end"; }, 1500);
+  }
   else if (!IS_IOS) location.href = "intent://" + addr().replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
 }
 function openOut() { closeOne(); if ($("many").open) $("many").close(); if (!$("out").open) $("out").showModal(); }
 if (IN_APP) {
-  const where = IN_KAKAO ? "카카오톡" : "이 앱", canJump = IN_KAKAO || !IS_IOS;
-  $("inappMsg").textContent = `${where} 안에서는 그림 저장이 막혀 있어요.`;
-  $("outMsg").textContent = `${where} 안에서 연 화면은 그림 파일 받기를 지원하지 않습니다. 크롬이나 사파리 같은 인터넷 앱에서 열면 저장됩니다.`;
-  $("outHint").textContent = canJump ? "버튼이 듣지 않으면 화면 구석의 메뉴(⋮ 또는 공유)에서 ‘다른 브라우저로 열기’를 누르세요." : "화면 구석의 메뉴(⋯ 또는 공유)에서 ‘Safari로 열기’를 누르세요.";
+  const where = IN_KAKAO ? "카톡" : "이 앱", canJump = IN_KAKAO || !IS_IOS;
+  $("inappMsg").textContent = `${where}에서 열면 작동하지 않습니다.`;
+  $("outTitle").textContent = "다른 브라우저로 이동합니다";
+  $("outMsg").textContent = canJump
+    ? `${where}에서 열면 작동하지 않아, 다른 브라우저로 이동하여 만들겠습니다. 아래 이동 버튼을 눌러 주세요.`
+    : `${where}에서 열면 작동하지 않아, 다른 브라우저에서 만들어야 합니다. 화면 구석의 메뉴(⋯ 또는 공유)에서 ‘Safari로 열기’를 눌러 주세요.`;
+  $("outHint").textContent = canJump ? "이동 버튼이 듣지 않으면 화면 구석의 메뉴(⋮ 또는 공유)에서 ‘다른 브라우저로 열기’를 눌러 주세요." : "주소를 복사해 Safari에 붙여 넣어도 됩니다.";
   $("inappOpen").hidden = $("outOpen").hidden = !canJump;
   $("inapp").hidden = false;
+  $("inappOpen").textContent = $("outOpen").textContent = "이동";
+  $("out").showModal(); // 들어오자마자, 시트를 올리기 전에 알립니다
 }
 $("inappOpen").addEventListener("click", openExternal);
 $("outOpen").addEventListener("click", openExternal);
