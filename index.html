@@ -185,6 +185,13 @@ dialog.one::backdrop{background:rgba(37,35,63,.5)}
 .one-head+.one-acts{padding-top:16px}
 .one-body{margin:10px 16px 16px;color:var(--ink-2);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .one-acts .btn{width:100%;padding:12px;font-size:16px}
+.where{margin:12px 16px 16px;padding:2px 14px;border-radius:16px;background:linear-gradient(var(--tray-deep),var(--tray) 42%);box-shadow:inset 0 3px 7px var(--shade),inset 0 -1.5px 0 var(--gloss)}
+.where div{padding:11px 0;color:var(--ink);font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+.where div+div{box-shadow:inset 0 1px 0 var(--edge)}
+.where b{display:block;margin-bottom:2px;color:var(--coral-text);font-size:12.5px}
+.one-cap{margin:0 0 -4px;color:var(--ink-2);font-size:13px;font-weight:700}
+.one-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.one-foot .link+.link{margin-left:14px}
 .one-foot{padding:14px 16px 18px}
 .one-foot .hint{margin:0 0 8px}
 
@@ -369,11 +376,12 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
     <h2 id="manyTitle">준비됐어요</h2>
     <button class="btn one-x" id="manyClose" type="button" aria-label="닫기">✕</button>
   </div>
-  <div class="one-acts">
-    <button class="btn primary" id="manyShare" type="button">카톡 등으로 보내기</button>
-    <button class="btn" id="manyZip" type="button">ZIP 한 묶음으로 저장</button>
+  <div class="where" id="manyWhere"></div>
+  <div class="one-acts" id="manyActs"></div>
+  <div class="one-foot">
+    <p class="hint" id="manyHint"></p>
+    <button class="link" id="manyAgain" type="button">다시 저장</button><button class="link" id="manyZip" type="button">ZIP 한 묶음으로 받기</button>
   </div>
-  <div class="one-foot"><p class="hint" id="manyHint">보내기를 누르면 카톡을 고를 수 있어요. ZIP은 압축을 풀어야 쓸 수 있습니다.</p></div>
 </dialog>
 <dialog class="one" id="out" aria-labelledby="outTitle">
   <div class="one-head">
@@ -423,12 +431,15 @@ async function saveFile(filename, blob) {
     }
   }
   if (IN_APP) { openOut(); return false; } // 카톡 같은 앱 안 화면은 파일 받기를 막아 둡니다
-  const a = document.createElement("a"); // 파일로 직접 열었을 때의 대비책
-  a.href = URL.createObjectURL(blob); a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast(`저장했어요 · ${filename}`);
+  download(filename, blob);
+  toast(`다운로드 폴더에 저장했어요 · ${filename}`);
   return true;
+}
+function download(filename, blob) {
+  const a = document.createElement("a"), url = URL.createObjectURL(blob);
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 300000); // 허용을 묻는 창이 떠 있는 동안에도 살아 있게 넉넉히
 }
 let toastT;
 function toast(msg) {
@@ -709,7 +720,8 @@ async function exportSel(kind) {
     if (sel.length === 1) { // 한 칸이면 묶지 않고 파일 하나로
       status("만드는 중…", 50); await yieldUI();
       const blob = await makeBlob(sel[0], kind); status("", 0);
-      await saveFile(fname(sel[0], kind), blob);
+      if (PHONE) await deliver([new File([blob], fname(sel[0], kind), { type: blob.type })], kind);
+      else await saveFile(fname(sel[0], kind), blob);
       return;
     }
     const files = []; let done = 0;
@@ -718,12 +730,8 @@ async function exportSel(kind) {
       files.push(new File([blob], fname(cell, kind), { type: blob.type })); done++;
       status(`만드는 중 ${done}/${sel.length}`, done / sel.length * 92); await yieldUI();
     }
-    if (CAN_SHARE) { // 폰: 다 만든 뒤에 보낼지 묶어 저장할지 고릅니다 (공유 창은 직접 누른 순간에만 열립니다)
-      many.files = files; many.kind = kind;
-      $("manyTitle").textContent = `${files.length}개가 준비됐어요`;
-      $("manyHint").textContent = "보내기를 누르면 카톡을 고를 수 있어요. ZIP은 압축을 풀어야 쓸 수 있습니다.";
-      status("", 0); $("many").showModal();
-    } else await saveZip(files, kind);
+    if (PHONE) await deliver(files, kind); // 폰: 압축 없이 낱개로
+    else await saveZip(files, kind);
   } catch (e) { console.error(e); toast("만드는 중 문제가 생겼어요: " + (e.message || e)); }
   finally { S.busy = false; updateSel(); }
 }
@@ -775,6 +783,7 @@ $("outCopy").addEventListener("click", async () => {
 });
 document.querySelectorAll("dialog.one").forEach((d) => {
   d.addEventListener("click", (e) => { // 바깥 어두운 곳을 누르면 닫힙니다
+    if (e.target !== d) return;
     const r = d.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
   });
@@ -836,7 +845,8 @@ async function saveOne(kind) {
     await yieldUI();
     const blob = one.file && one.file.name.endsWith("." + kind) ? one.file : await makeBlob(cell, kind);
     closeOne(); // 알림이 가려지지 않게 먼저 닫습니다
-    await saveFile(fname(cell, kind), blob);
+    if (PHONE) await deliver([new File([blob], fname(cell, kind), { type: blob.type })], kind);
+    else await saveFile(fname(cell, kind), blob);
   } catch (e) { console.error(e); closeOne(); toast("만드는 중 문제가 생겼어요: " + (e.message || e)); }
   finally { S.busy = false; updateSel(); }
 }
@@ -851,18 +861,73 @@ $("oneShare").addEventListener("click", async () => {
   }
 });
 
-/* ---------- 여러 개: 폰에서는 한꺼번에 보내기 ---------- */
+/* ---------- 폰: 낱개로 바로 저장하고, 어디에 있는지 알려 줍니다 ---------- */
+const PHONE = TOUCH && !window.claude;
+const SHARE_MAX = 10; // 크롬은 한 번에 10개까지만 보낼 수 있습니다
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const many = { files: [], kind: "gif" };
-$("many").addEventListener("close", () => { many.files = []; });
-$("manyShare").addEventListener("click", async () => {
-  const files = many.files; if (!files.length) return;
-  try {
-    if (!navigator.canShare({ files })) throw new Error("not allowed");
-    await navigator.share({ files }); $("many").close();
-  } catch (e) {
-    if (e && e.name === "AbortError") return;
-    $("manyHint").textContent = "이 폰에서는 한꺼번에 보내기가 안 됩니다. 그림을 하나씩 눌러 보내거나 ZIP으로 저장해 주세요.";
+async function saveEach(files) {
+  for (let i = 0; i < files.length; i++) {
+    download(files[i].name, files[i]);
+    if (files.length > 1) { status(`저장하는 중 ${i + 1}/${files.length}`, 92 + (i + 1) / files.length * 8); await sleep(i ? 300 : 900); }
   }
+  status("", 0);
+}
+async function deliver(files, kind) {
+  // 안드로이드는 다운로드 폴더에 바로 저장합니다. 아이폰은 보내기 창의 ‘이미지 저장’이 사진 앱으로 가는 길이라 저장하지 않고 창만 엽니다
+  const saved = !((IS_IOS || IN_APP) && CAN_SHARE);
+  if (saved) await saveEach(files);
+  status("", 0);
+  many.files = files; many.kind = kind;
+  const n = files.length, acts = $("manyActs");
+  $("manyTitle").textContent = saved ? (n === 1 ? "저장했어요" : `${n}개를 저장했어요`) : (n === 1 ? "준비됐어요" : `${n}개가 준비됐어요`);
+  $("manyWhere").innerHTML = !saved
+    ? "<div><b>보내거나 저장하려면</b>아래 버튼을 누르면 보내기 창이 열립니다. 카카오톡을 고르면 바로 보내지고, ‘이미지 저장’을 고르면 사진 앱에 들어갑니다.</div>"
+    : IS_IOS ? "<div><b>저장된 곳</b>‘파일’ 앱의 다운로드 폴더예요.</div>"
+    : "<div><b>저장된 곳</b>‘내 파일’ 앱의 다운로드(Download) 폴더예요. 갤러리에서는 ‘다운로드’ 앨범에 보입니다.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요.</div>";
+  acts.textContent = "";
+  let parts = 0;
+  if (CAN_SHARE) {
+    const max = IS_IOS ? n : SHARE_MAX, size = Math.ceil(n / Math.ceil(n / max));
+    parts = Math.ceil(n / size);
+    const row = document.createElement("div"); row.className = "one-row";
+    for (let i = 0; i < parts; i++) {
+      const part = files.slice(i * size, (i + 1) * size);
+      const label = parts === 1 ? (saved ? "카톡으로 바로 보내기" : "보내기 창 열기") : parts === 2 ? `${i ? "뒤" : "앞"} ${part.length}개 보내기` : `${i * size + 1}~${i * size + part.length}번째 보내기`;
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = saved ? "btn" : "btn primary"; btn.textContent = label;
+      btn.addEventListener("click", async () => {
+        try { await navigator.share({ files: part }); btn.textContent = "보냈어요 · 다시 보내기"; }
+        catch (e) {
+          if (e && e.name === "AbortError") return; // 보내기 창을 그냥 닫은 경우
+          $("manyHint").textContent = saved ? "보내기 창을 열 수 없었어요. 저장된 그림을 카톡 앨범에서 골라 보내 주세요." : "보내기 창을 열 수 없었어요. 그림을 하나씩 눌러 보내 주세요.";
+        }
+      });
+      row.appendChild(btn);
+    }
+    if (saved) {
+      const cap = document.createElement("p"); cap.className = "one-cap";
+      cap.textContent = parts > 1 ? "앨범을 거치지 않고 카톡으로 바로 보내기" : "앨범을 거치지 않고 보내려면";
+      acts.appendChild(cap);
+    }
+    acts.appendChild(row);
+  }
+  if (saved) {
+    const ok = document.createElement("button");
+    ok.type = "button"; ok.className = "btn primary"; ok.textContent = "확인";
+    ok.addEventListener("click", () => $("many").close());
+    acts.appendChild(ok);
+  }
+  $("manyHint").textContent = (parts > 1 ? "한 번에 10개까지만 보낼 수 있어 둘로 나눴어요. " : "")
+    + (saved && n > 1 ? "‘여러 파일 다운로드’를 물으면 허용을 눌러 주세요. 그림이 안 보이면 아래에서 다시 받을 수 있어요."
+      : saved ? "그림이 안 보이면 아래에서 다시 받을 수 있어요." : "");
+  $("manyAgain").hidden = !saved; $("manyZip").hidden = n < 2;
+  if (!$("many").open) $("many").showModal();
+}
+$("many").addEventListener("close", () => { many.files = []; });
+$("manyAgain").addEventListener("click", async () => {
+  if (!many.files.length) return;
+  await saveEach(many.files); toast("다시 저장했어요");
 });
 $("manyZip").addEventListener("click", async () => {
   const files = many.files, kind = many.kind; $("many").close();
@@ -878,7 +943,7 @@ function updateSel() {
     const b = document.createElement("b"); b.textContent = S.sample ? "예시 시트" : S.name;
     info.append(b, ` · ${S.cols}×${S.rows} = ${n}칸 · 한 칸 ${o.width}×${o.height}`);
   }
-  $("selLbl").textContent = on === 0 ? "고른 칸이 없어요" : on === 1 ? "1칸 · 파일 하나" : `${on === n ? `${n}칸 모두` : `${n}칸 중 ${on}칸`} · ZIP 한 묶음`;
+  $("selLbl").textContent = on === 0 ? "고른 칸이 없어요" : on === 1 ? "1칸 · 파일 하나" : `${on === n ? `${n}칸 모두` : `${n}칸 중 ${on}칸`} · ${PHONE ? "낱개로 저장" : "ZIP 한 묶음"}`;
   $("saveGif").disabled = S.busy || on === 0 || S.fx === "none";
   $("savePng").disabled = S.busy || on === 0;
   $("saveGif").innerHTML = S.fx === "none" ? "움직이는 GIF 저장 <span>움직임을 먼저 고르세요</span>" : "움직이는 GIF 저장";
