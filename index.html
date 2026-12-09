@@ -293,12 +293,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
 
     <aside class="slab side" aria-label="메뉴">
       <section class="sec">
-        <h2><b>1</b>나누기 <small>시트가 몇 칸인가요?</small></h2>
-        <div class="gridkeys" id="gridChips" role="group" aria-label="칸 수"></div>
-      </section>
-
-      <section class="sec">
-        <h2><b>2</b>움직임 <small>누르면 바로 움직여요</small></h2>
+        <h2><b>1</b>움직임 <small>누르면 바로 움직여요</small></h2>
         <div class="fx" id="fx" role="group" aria-label="움직임"></div>
         <div class="row">
           <span class="lbl">빠르기</span>
@@ -311,7 +306,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
       </section>
 
       <section class="sec savesec">
-        <h2><b>3</b>저장 <small id="selLbl"></small></h2>
+        <h2><b>2</b>저장 <small id="selLbl"></small></h2>
         <div class="save">
           <button class="btn primary" id="saveGif" type="button">움직이는 GIF 저장</button>
         </div>
@@ -321,7 +316,9 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
       </section>
 
       <details class="sec" id="more">
-        <summary>세부 설정 <small>배경 · 크기 · 선 맞추기</small></summary>
+        <summary>세부 설정 <small>칸 수 · 배경 · 크기</small></summary>
+        <p class="hint">시트는 가로 4칸 × 세로 4칸으로 나눕니다. 칸 수가 다른 시트일 때만 아래에서 바꾸세요.</p>
+        <div class="gridkeys" id="gridChips" role="group" aria-label="칸 수" style="margin-top:10px"></div>
         <div class="row">
           <span class="lbl">배경</span>
           <div class="seg" role="group" aria-label="배경 처리" id="bgSeg">
