@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>이모티콘 분할기 2</title>
-<meta name="description" content="이모티콘 시트 한 장을 올리면 낱개 PNG와 움직이는 GIF까지 브라우저에서 바로 만들어 줍니다.">
+<meta name="description" content="이모티콘 시트 한 장을 올리면 낱개의 움직이는 GIF를 브라우저에서 바로 만들어 줍니다.">
 <meta name="theme-color" content="#EE4B26">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="이모티콘 분할기 2">
-<meta property="og:description" content="이모티콘 시트 한 장을 올리면 낱개 PNG와 움직이는 GIF까지 브라우저에서 바로 만들어 줍니다.">
+<meta property="og:description" content="이모티콘 시트 한 장을 올리면 낱개의 움직이는 GIF를 브라우저에서 바로 만들어 줍니다.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="icons/og.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -130,7 +130,7 @@ h1,h2{margin:0;font-family:var(--display);font-weight:400;letter-spacing:-.01em}
 .gridkeys svg{display:block;width:22px;height:22px}
 .gridkeys .key[aria-pressed="true"]{transform:translateY(3px);color:var(--berry-ink);font-weight:700;
   background:linear-gradient(var(--berry),var(--berry-2));box-shadow:0 1px 0 var(--berry-edge),inset 0 2px 5px rgba(0,0,0,.28)}
-.fx{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 9px}
+.fx{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 7px}
 .fx .key{display:grid;justify-items:center;gap:2px;padding:7px 4px 7px;font-size:13.5px}
 .fx .pv{position:relative;display:grid;place-items:center;width:50px;height:50px}
 .fx .pv::before{content:"";position:absolute;left:20%;right:20%;bottom:2px;height:7px;border-radius:50%;background:var(--shade);filter:blur(3px)}
@@ -237,7 +237,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   .sec h2 b{width:22px;height:22px;font-size:12px}
   .sec h2 small{display:none}
   .gridkeys{gap:6px}
-  .fx{grid-template-columns:repeat(6,1fr);gap:8px 5px}
+  .fx{grid-template-columns:repeat(5,1fr);gap:8px 6px}
   .fx .key{padding:5px 0;font-size:12px;border-radius:12px}
   .fx .pv{width:40px;height:40px}
   .row{margin-top:10px}
@@ -245,7 +245,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   .savesec{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-radius:20px 20px 0 0;box-shadow:0 -8px 22px -10px var(--shade),inset 0 1.5px 0 var(--gloss)}
   .sec+.savesec,.savesec+.sec{border-top:0}
   .savesec h2,.savesec .hint,.savesec .btn span,.savesec .long{display:none}
-  .savesec .save{grid-template-columns:1.7fr 1fr;gap:10px}
+  .savesec .save{grid-template-columns:1fr;gap:10px}
   .savesec .save .btn{padding:12px 6px;font-size:15px}
   .savesec .knote{margin:8px 0 0;text-align:center}
   .savesec .status{margin-top:8px;min-height:0}
@@ -264,7 +264,7 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   <header class="top">
     <div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <h1>이모티콘 분할기 2</h1>
-    <p class="sub">시트 한 장을 낱개 그림과 움직이는 GIF로</p>
+    <p class="sub">시트 한 장을 낱개의 움직이는 GIF로</p>
     <span class="sp"></span>
     <span class="tip">끌어다 놓기 · Ctrl+V 붙여넣기도 됩니다</span>
     <button class="btn primary" id="pick" type="button">내 시트 올리기</button>
@@ -314,7 +314,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
         <h2><b>3</b>저장 <small id="selLbl"></small></h2>
         <div class="save">
           <button class="btn primary" id="saveGif" type="button">움직이는 GIF 저장</button>
-          <button class="btn" id="savePng" type="button"><b class="long">멈춘 그림&nbsp;</b>PNG 저장</button>
         </div>
         <div class="status"><span id="status"></span><div class="bar"><i id="barFill"></i></div></div>
         <p class="knote">카톡 대화방에서는 이미지를 눌러야 움직입니다.</p>
@@ -381,7 +380,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   <div class="one-pv"><canvas id="oneCv"></canvas><img id="oneImg" alt="" hidden></div>
   <div class="one-acts">
     <button class="btn primary" id="oneGif" type="button">움직이는 GIF 저장</button>
-    <button class="btn" id="onePng" type="button">멈춘 그림 PNG 저장</button>
   </div>
   <div class="one-foot">
     <p class="hint" id="oneHint"></p>
@@ -423,7 +421,7 @@ import { GIFEncoder, quantize, applyPalette } from "https://cdn.jsdelivr.net/npm
 
 const $ = (id) => document.getElementById(id);
 const GRIDS = [[4, 4], [3, 3], [2, 2], [4, 2], [2, 4]];
-const FX = [["none", "멈춤"], ["bounce", "통통"], ["wobble", "갸우뚱"], ["pulse", "두근"], ["shake", "부르르"], ["float", "둥실"]];
+const FX = [["bounce", "통통"], ["wobble", "갸우뚱"], ["pulse", "두근"], ["shake", "부르르"], ["float", "둥실"]];
 const SPEED = { slow: 100, normal: 70, fast: 45 };   // 프레임 한 장의 길이(ms)
 const FRAMES = 14;                                   // 한 바퀴 프레임 수
 const PAD = 12;                                      // 안쪽 여백(%) — 움직여도 잘리지 않을 만큼
@@ -782,7 +780,6 @@ async function saveZip(files, kind) {
   return saveFile(`${S.name}_${kind}_${files.length}개.zip`, blob);
 }
 $("saveGif").addEventListener("click", () => exportSel("gif"));
-$("savePng").addEventListener("click", () => exportSel("png"));
 $("selAll").addEventListener("click", () => {
   S.cells.forEach((c) => { c.selected = true; });
   $("cells").querySelectorAll(".cell").forEach((el, i) => { el.classList.remove("off"); labelCell(el, S.cells[i]); });
@@ -887,7 +884,6 @@ async function saveOne(kind) {
   finally { S.busy = false; updateSel(); }
 }
 $("oneGif").addEventListener("click", () => saveOne("gif"));
-$("onePng").addEventListener("click", () => saveOne("png"));
 /* ---------- 폰: 만든 그림을 먼저 보여 주고, 거기서 저장하거나 보냅니다 ---------- */
 const PHONE = TOUCH && !window.claude;
 const SHARE_MAX = 10; // 크롬은 한 번에 10개까지만 보낼 수 있습니다
@@ -990,10 +986,8 @@ function updateSel() {
   }
   $("selLbl").textContent = on === 0 ? "고른 칸이 없어요" : on === 1 ? "1칸 · 파일 하나" : `${on === n ? `${n}칸 모두` : `${n}칸 중 ${on}칸`} · ${PHONE ? "낱개 파일" : "ZIP 한 묶음"}`;
   $("saveGif").disabled = S.busy || on === 0 || S.fx === "none";
-  $("savePng").disabled = S.busy || on === 0;
   const verb = PHONE ? "만들기" : "저장", need = S.fx === "none" ? " <span>움직임을 먼저 고르세요</span>" : "";
   $("saveGif").innerHTML = `<b class="long">움직이는&nbsp;</b>GIF ${verb}${need}`;
-  $("savePng").innerHTML = `<b class="long">멈춘 그림&nbsp;</b>PNG ${verb}`;
   $("selAll").hidden = on === n;
   S.dirty = true;
 }
