@@ -191,12 +191,9 @@ dialog.one::backdrop{background:rgba(37,35,63,.5)}
 .where div{padding:11px 0;color:var(--ink);font-size:14.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
 .where div+div{box-shadow:inset 0 1px 0 var(--edge)}
 .where b{display:block;margin-bottom:2px;color:var(--coral-text);font-size:12.5px}
-.where i{display:block;margin-top:6px;font-style:normal}
-.where a{color:var(--coral-text);font-weight:700}
-.where code{font-family:inherit;font-weight:700;white-space:nowrap}
 .res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 16px 0;padding:12px;border-radius:16px;background:linear-gradient(var(--tray-deep),var(--tray) 42%);box-shadow:inset 0 3px 7px var(--shade),inset 0 -1.5px 0 var(--gloss)}
 .res.few{grid-template-columns:repeat(2,minmax(0,120px));justify-content:center}
-.res img,.res video{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;cursor:pointer;background:linear-gradient(160deg,var(--tile),var(--tile-2));box-shadow:0 3px 0 var(--edge),0 8px 10px -6px var(--shade)}
+.res img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;cursor:pointer;background:linear-gradient(160deg,var(--tile),var(--tile-2));box-shadow:0 3px 0 var(--edge),0 8px 10px -6px var(--shade)}
 .res-tip{margin:9px 16px 14px}
 .where+.one-acts{padding-top:16px}
 .one-cap{margin:0 0 -4px;color:var(--ink-2);font-size:13px;font-weight:700}
@@ -248,8 +245,8 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   .savesec{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-radius:20px 20px 0 0;box-shadow:0 -8px 22px -10px var(--shade),inset 0 1.5px 0 var(--gloss)}
   .sec+.savesec,.savesec+.sec{border-top:0}
   .savesec h2,.savesec .hint,.savesec .btn span,.savesec .long{display:none}
-  .savesec .save{grid-template-columns:1fr 1fr 1.3fr;gap:8px}
-  .savesec .save .btn{padding:12px 2px;font-size:14px;white-space:nowrap}
+  .savesec .save{grid-template-columns:1.7fr 1fr;gap:10px}
+  .savesec .save .btn{padding:12px 6px;font-size:15px}
   .savesec .knote{margin:8px 0 0;text-align:center}
   .savesec .status{margin-top:8px;min-height:0}
   .savesec .bar{margin-top:3px;height:5px}
@@ -318,11 +315,10 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
         <div class="save">
           <button class="btn primary" id="saveGif" type="button">움직이는 GIF 저장</button>
           <button class="btn" id="savePng" type="button"><b class="long">멈춘 그림&nbsp;</b>PNG 저장</button>
-          <button class="btn" id="saveTg" type="button">텔레그램 스티커<b class="long">&nbsp;저장</b></button>
         </div>
         <div class="status"><span id="status"></span><div class="bar"><i id="barFill"></i></div></div>
         <p class="knote">저장한 GIF는 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다. <button class="link" data-tip type="button">왜 그런가요?</button></p>
-        <p class="hint">묶음(ZIP)은 압축을 푼 뒤에 쓰세요. <button class="link" data-tg type="button">텔레그램에 넣는 순서</button> <button class="link" id="selAll" type="button">뺀 그림 모두 다시 넣기</button></p>
+        <p class="hint">묶음(ZIP)은 압축을 푼 뒤에 쓰세요. <button class="link" id="selAll" type="button">뺀 그림 모두 다시 넣기</button></p>
       </section>
 
       <details class="sec" id="more">
@@ -386,7 +382,6 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   <div class="one-acts">
     <button class="btn primary" id="oneGif" type="button">움직이는 GIF 저장</button>
     <button class="btn" id="onePng" type="button">멈춘 그림 PNG 저장</button>
-    <button class="btn" id="oneTg" type="button">텔레그램 스티커 저장</button>
   </div>
   <div class="one-foot">
     <p class="hint" id="oneHint"></p>
@@ -414,19 +409,10 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
   </div>
   <div class="where">
     <div><b>왜 그런가요</b>카카오톡은 사진으로 보낸 GIF를 대화방에서 멈춘 그림으로 보여 주고, 눌러야 움직이는 경우가 많습니다. 파일이 잘못된 것이 아니에요.</div>
-    <div><b>보내자마자 움직이게 하려면</b>텔레그램에서는 GIF가 대화방에서 바로 움직입니다. ‘텔레그램 스티커’로 저장하면 나만의 스티커 묶음에 넣어 이모티콘처럼 꺼내 쓸 수 있어요.</div>
+    <div><b>보내자마자 움직이게 하려면</b>저장한 GIF를 텔레그램 대화방에 보내면 누르지 않아도 바로 움직입니다.</div>
     <div><b>카톡 이모티콘 창에 넣으려면</b>카카오 이모티콘 스튜디오에 제안해 심사를 통과해야 합니다. 혼자만 쓰는 등록은 없고, AI로 만든 그림은 지금 받지 않습니다.</div>
   </div>
   <div class="one-acts"><button class="btn primary" id="tipOk" type="button">확인</button></div>
-  <div class="one-foot"></div>
-</dialog>
-<dialog class="one" id="tg" aria-labelledby="tgTitle">
-  <div class="one-head">
-    <h2 id="tgTitle">텔레그램에 넣는 순서</h2>
-    <button class="btn one-x" type="button" aria-label="닫기">✕</button>
-  </div>
-  <div class="where" id="tgBody"></div>
-  <div class="one-acts"><button class="btn primary" id="tgOk" type="button">확인</button></div>
   <div class="one-foot"></div>
 </dialog>
 <dialog class="one" id="out" aria-labelledby="outTitle">
@@ -773,58 +759,10 @@ function gifBytes(src) {
   gif.finish();
   return gif.bytes();
 }
-/* 텔레그램 움직이는 스티커: WebM(VP9) · 긴 변 512 · 3초 이내 · 256KB 이하 · 소리 없음 (core.telegram.org/stickers) */
-const TG = { side: 512, fps: 30, max: 256 * 1024 };
-const TG_STEPS = `<div><b>텔레그램에 넣는 순서</b>
-<i>① 텔레그램에서 <a href="https://t.me/Stickers" target="_blank" rel="noopener">@Stickers</a> 를 열고 ‘시작’을 누릅니다.</i>
-<i>② <code>/newvideo</code> 를 보내고, 묶음 이름을 적어 보냅니다.</i>
-<i>③ 클립 모양(첨부) › ‘파일’에서 저장한 .webm 하나를 보내고, 어울리는 이모지 하나를 보냅니다. 그림마다 되풀이합니다. 갤러리가 아니라 ‘파일’로 보내야 스티커가 됩니다.</i>
-<i>④ 다 넣었으면 <code>/publish</code> → <code>/skip</code> → 주소로 쓸 영어 이름을 보냅니다.</i>
-<i>⑤ 받은 링크를 누르면 내 스티커에 들어옵니다.</i></div>`;
-const friendly = (msg) => Object.assign(new Error(msg), { friendly: true });
-let MB = null;
-async function webmBlob(src) {
-  if (typeof VideoEncoder !== "function") throw friendly("이 브라우저에서는 텔레그램 스티커를 만들 수 없어요. 크롬에서 열어 주세요.");
-  try { MB = MB || await import("https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/+esm"); }
-  catch (_) { throw friendly("스티커 만드는 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }
-  const k = TG.side / Math.max(src.width, src.height), even = (v) => Math.max(2, Math.round(v / 2) * 2);
-  const w = src.width >= src.height ? TG.side : even(src.width * k), h = src.height >= src.width ? TG.side : even(src.height * k);
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  const ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
-  const n = Math.max(2, Math.min(TG.fps * 3 - 1, Math.round(S.delay * FRAMES / 1000 * TG.fps))); // 한 바퀴를 초당 30장으로
-  const enc = async (alpha, bitrate) => {
-    const out = new MB.Output({ format: new MB.WebMOutputFormat(), target: new MB.BufferTarget() });
-    const video = new MB.CanvasSource(c, { codec: "vp9", bitrate, alpha, keyFrameInterval: 1 });
-    out.addVideoTrack(video, { frameRate: TG.fps });
-    await out.start();
-    for (let f = 0; f < n; f++) {
-      drawFrame(ctx, src, f / n, S.fx, w, h);
-      if (alpha === "discard") { // 투명을 못 담는 기기에서는 흰 바탕으로
-        ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
-        ctx.globalCompositeOperation = "source-over";
-      }
-      await video.add(f / TG.fps, 1 / TG.fps);
-    }
-    await out.finalize();
-    return out.target.buffer;
-  };
-  let alpha = "keep", buf = null;
-  for (const bitrate of [480e3, 280e3, 160e3, 90e3]) { // 256KB를 넘으면 화질을 낮춰 다시
-    try { buf = await enc(alpha, bitrate); }
-    catch (e) {
-      console.error(e); buf = null;
-      if (alpha === "keep") { alpha = "discard"; try { buf = await enc(alpha, bitrate); } catch (e2) { console.error(e2); } }
-      if (!buf) throw friendly("이 브라우저에서는 텔레그램 스티커를 만들 수 없어요. 크롬 최신판에서 열어 주세요.");
-    }
-    if (buf.byteLength <= TG.max) break;
-  }
-  if (buf.byteLength > TG.max) throw friendly("256KB 안으로 줄이지 못했어요. 빠르기를 ‘빠르게’로 바꿔 다시 해 보세요.");
-  return new Blob([buf], { type: "video/webm" });
-}
 const fname = (cell, ext) => `${S.name}_${String(cell.idx + 1).padStart(2, "0")}.${ext}`;
 const yieldUI = () => new Promise((r) => setTimeout(r, 0));
-const makeBlob = async (cell, kind) => kind === "png" ? await pngBlob(cell.canvas) : kind === "webm" ? await webmBlob(cell.canvas) : new Blob([gifBytes(cell.canvas)], { type: "image/gif" });
-const oops = (e) => { console.error(e); toast(e && e.friendly ? e.message : "만드는 중 문제가 생겼어요: " + ((e && e.message) || e)); };
+const makeBlob = async (cell, kind) => kind === "png" ? await pngBlob(cell.canvas) : new Blob([gifBytes(cell.canvas)], { type: "image/gif" });
+const oops = (e) => { console.error(e); toast("만드는 중 문제가 생겼어요: " + ((e && e.message) || e)); };
 async function exportSel(kind) {
   if (S.busy) return;
   const sel = S.cells.filter((c) => c.selected); if (!sel.length) return;
@@ -835,7 +773,7 @@ async function exportSel(kind) {
       status("만드는 중…", 50); await yieldUI();
       const blob = await makeBlob(sel[0], kind); status("", 0);
       if (PHONE) await deliver([new File([blob], fname(sel[0], kind), { type: blob.type })], kind);
-      else if (await saveFile(fname(sel[0], kind), blob) && kind === "webm") $("tg").showModal();
+      else await saveFile(fname(sel[0], kind), blob);
       return;
     }
     const files = []; let done = 0;
@@ -845,7 +783,7 @@ async function exportSel(kind) {
       status(`만드는 중 ${done}/${sel.length}`, done / sel.length * 92); await yieldUI();
     }
     if (PHONE) await deliver(files, kind); // 폰: 압축 없이 낱개로
-    else if (await saveZip(files, kind) && kind === "webm") $("tg").showModal();
+    else await saveZip(files, kind);
   } catch (e) { status("", 0); oops(e); }
   finally { S.busy = false; updateSel(); }
 }
@@ -854,11 +792,10 @@ async function saveZip(files, kind) {
   status("묶는 중…", 96);
   const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
   status(`${files.length}개 · ${(blob.size / 1024).toFixed(0)} KB`, 100);
-  return saveFile(`${S.name}_${kind === "webm" ? "텔레그램스티커" : kind}_${files.length}개.zip`, blob);
+  return saveFile(`${S.name}_${kind}_${files.length}개.zip`, blob);
 }
 $("saveGif").addEventListener("click", () => exportSel("gif"));
 $("savePng").addEventListener("click", () => exportSel("png"));
-$("saveTg").addEventListener("click", () => exportSel("webm"));
 $("selAll").addEventListener("click", () => {
   S.cells.forEach((c) => { c.selected = true; });
   $("cells").querySelectorAll(".cell").forEach((el, i) => { el.classList.remove("off"); labelCell(el, S.cells[i]); });
@@ -907,9 +844,6 @@ document.querySelectorAll("dialog.one").forEach((d) => {
 
 document.querySelectorAll("[data-tip]").forEach((b) => b.addEventListener("click", () => $("tip").showModal()));
 $("tipOk").addEventListener("click", () => $("tip").close());
-$("tgBody").innerHTML = TG_STEPS;
-document.querySelectorAll("[data-tg]").forEach((b) => b.addEventListener("click", () => $("tg").showModal()));
-$("tgOk").addEventListener("click", () => $("tg").close());
 
 /* ---------- 그림 하나: 크게 보고 그것만 저장하거나 보내기 ---------- */
 const one = { cell: null, el: null, file: null, url: "", ctx: $("oneCv").getContext("2d") };
@@ -925,8 +859,6 @@ function openOne(cell, el) {
   $("oneTitle").textContent = `${cell.idx + 1}번 그림`;
   $("oneGif").disabled = !moving;
   $("oneGif").innerHTML = moving ? "움직이는 GIF 저장" : "움직이는 GIF 저장 <span>움직임을 먼저 고르세요</span>";
-  $("oneTg").disabled = !moving;
-  $("oneTg").innerHTML = moving ? "텔레그램 스티커 저장" : "텔레그램 스티커 저장 <span>움직임을 먼저 고르세요</span>";
   $("oneHint").textContent = (IN_APP ? "여기서는 저장이 막혀 있어요. 그림을 길게 눌러 저장해 보고, 안 되면 다른 브라우저로 열어 주세요."
     : TOUCH ? "저장한 뒤 카톡의 사진 보내기에서 고르세요. 그림을 길게 눌러 저장할 수도 있습니다."
     : "받은 파일을 카톡 대화창에 끌어다 놓으면 보낼 수 있어요.") + (moving ? " 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다." : "");
@@ -965,13 +897,12 @@ async function saveOne(kind) {
     const blob = one.file && one.file.name.endsWith("." + kind) ? one.file : await makeBlob(cell, kind);
     closeOne(); // 알림이 가려지지 않게 먼저 닫습니다
     if (PHONE) await deliver([new File([blob], fname(cell, kind), { type: blob.type })], kind, true);
-    else if (await saveFile(fname(cell, kind), blob) && kind === "webm") $("tg").showModal();
+    else await saveFile(fname(cell, kind), blob);
   } catch (e) { closeOne(); oops(e); }
   finally { S.busy = false; updateSel(); }
 }
 $("oneGif").addEventListener("click", () => saveOne("gif"));
 $("onePng").addEventListener("click", () => saveOne("png"));
-$("oneTg").addEventListener("click", () => saveOne("webm"));
 /* ---------- 폰: 만든 그림을 먼저 보여 주고, 거기서 저장하거나 보냅니다 ---------- */
 const PHONE = TOUCH && !window.claude;
 const SHARE_MAX = 10; // 크롬은 한 번에 10개까지만 보낼 수 있습니다
@@ -991,15 +922,12 @@ async function deliver(files, kind, saveNow) {
   const n = files.length, acts = $("manyActs"), grid = $("manyGrid"), where = $("manyWhere");
   // 안드로이드는 다운로드 폴더에 저장합니다. 아이폰은 보내기 창의 ‘이미지 저장’이 사진 앱으로 가는 길이라 창을 엽니다
   const canSave = !((IS_IOS || IN_APP) && CAN_SHARE);
-  const tg = kind === "webm";
-  $("manyTitle").textContent = `${tg ? "텔레그램 스티커" : kind === "gif" ? "움직이는 GIF" : "PNG"} ${n}개를 만들었어요`;
+  $("manyTitle").textContent = `${kind === "gif" ? "움직이는 GIF" : "PNG"} ${n}개를 만들었어요`;
   grid.textContent = ""; grid.classList.toggle("few", n < 4);
   files.forEach((f, i) => { // 실제 파일을 그대로 보여 줍니다. 여기서 움직이면 저장한 파일도 움직입니다
     const url = URL.createObjectURL(f); many.urls.push(url);
-    const img = document.createElement(tg ? "video" : "img");
-    if (tg) { img.muted = true; img.loop = true; img.autoplay = true; img.playsInline = true; img.setAttribute("aria-label", `${i + 1}번째 스티커`); }
-    else img.alt = `${i + 1}번째 그림`;
-    img.src = url; img.tabIndex = 0; img.setAttribute("role", "button");
+    const img = document.createElement("img");
+    img.src = url; img.alt = `${i + 1}번째 그림`; img.tabIndex = 0; img.setAttribute("role", "button");
     const go = async () => {
       if (!canSave) { try { await navigator.share({ files: [f] }); } catch (e) { shareFail(e); } }
       else { download(f.name, f); $("manyHint").textContent = `저장했어요 · ${f.name}`; }
@@ -1008,12 +936,10 @@ async function deliver(files, kind, saveNow) {
     img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     grid.appendChild(img);
   });
-  $("manyTip").textContent = (tg ? "텔레그램 스티커용 파일(.webm)입니다. 카톡이나 갤러리에서는 쓰지 않아요. " : kind === "gif" ? "지금 보이는 그대로 움직이는 파일입니다. 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다. " : "움직이지 않는 그림(PNG)입니다. ")
+  $("manyTip").textContent = (kind === "gif" ? "지금 보이는 그대로 움직이는 파일입니다. 카톡 대화방에서는 눌러야 움직이고, 텔레그램에서는 바로 움직입니다. " : "움직이지 않는 그림(PNG)입니다. ")
     + (canSave ? "그림을 누르면 그 그림만 저장됩니다." : "그림을 누르면 그 그림만 보낼 수 있어요.");
   where.hidden = canSave;
-  where.innerHTML = tg
-    ? (canSave ? `<div><b>저장된 곳</b>${IS_IOS ? "‘파일’ 앱의 다운로드 폴더예요." : "‘내 파일’ 앱 › 다운로드(Download) 폴더에 .webm 파일로 들어 있어요."}</div>` : "<div><b>저장하려면</b>보내기 창에서 ‘파일에 저장’을 고르세요.</div>") + TG_STEPS
-    : !canSave
+  where.innerHTML = !canSave
     ? "<div><b>보내거나 저장하려면</b>보내기 창에서 카카오톡을 고르면 바로 보내지고, ‘이미지 저장’을 고르면 사진 앱에 들어갑니다.</div>"
     : IS_IOS ? "<div><b>저장된 곳</b>‘파일’ 앱의 다운로드 폴더예요.</div>"
     : "<div><b>저장된 곳</b>갤러리 앱 › 앨범 › ‘다운로드’(Download)에 들어 있어요. 앨범이 안 보이면 ‘모두 보기’를 눌러 보세요.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요." + (kind === "gif" ? " 카톡 대화방에서는 눌러야 움직입니다.</div><div><b>텔레그램으로 보내면</b>대화방에서 누르지 않아도 바로 움직입니다.</div>" : "</div>");
@@ -1076,11 +1002,9 @@ function updateSel() {
   $("selLbl").textContent = on === 0 ? "고른 칸이 없어요" : on === 1 ? "1칸 · 파일 하나" : `${on === n ? `${n}칸 모두` : `${n}칸 중 ${on}칸`} · ${PHONE ? "낱개 파일" : "ZIP 한 묶음"}`;
   $("saveGif").disabled = S.busy || on === 0 || S.fx === "none";
   $("savePng").disabled = S.busy || on === 0;
-  $("saveTg").disabled = S.busy || on === 0 || S.fx === "none";
   const verb = PHONE ? "만들기" : "저장", need = S.fx === "none" ? " <span>움직임을 먼저 고르세요</span>" : "";
   $("saveGif").innerHTML = `<b class="long">움직이는&nbsp;</b>GIF ${verb}${need}`;
   $("savePng").innerHTML = `<b class="long">멈춘 그림&nbsp;</b>PNG ${verb}`;
-  $("saveTg").innerHTML = `텔레그램 스티커<b class="long">&nbsp;${verb}</b>${need}`;
   $("selAll").hidden = on === n;
   S.dirty = true;
 }
