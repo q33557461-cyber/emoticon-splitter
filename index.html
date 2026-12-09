@@ -185,12 +185,18 @@ dialog.one::backdrop{background:rgba(37,35,63,.5)}
 .one-head+.one-acts{padding-top:16px}
 .one-body{margin:10px 16px 16px;color:var(--ink-2);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .one-acts .btn{width:100%;padding:12px;font-size:16px}
-.where{margin:12px 16px 16px;padding:2px 14px;border-radius:16px;background:linear-gradient(var(--tray-deep),var(--tray) 42%);box-shadow:inset 0 3px 7px var(--shade),inset 0 -1.5px 0 var(--gloss)}
+.where{margin:16px 16px 0;padding:2px 14px;border-radius:16px;background:linear-gradient(var(--tray-deep),var(--tray) 42%);box-shadow:inset 0 3px 7px var(--shade),inset 0 -1.5px 0 var(--gloss)}
 .where div{padding:11px 0;color:var(--ink);font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
 .where div+div{box-shadow:inset 0 1px 0 var(--edge)}
 .where b{display:block;margin-bottom:2px;color:var(--coral-text);font-size:12.5px}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 16px 0;padding:12px;border-radius:16px;background:linear-gradient(var(--tray-deep),var(--tray) 42%);box-shadow:inset 0 3px 7px var(--shade),inset 0 -1.5px 0 var(--gloss)}
+.res.few{grid-template-columns:repeat(2,minmax(0,120px));justify-content:center}
+.res img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;cursor:pointer;background:linear-gradient(160deg,var(--tile),var(--tile-2));box-shadow:0 3px 0 var(--edge),0 8px 10px -6px var(--shade)}
+.res-tip{margin:9px 16px 14px}
 .one-cap{margin:0 0 -4px;color:var(--ink-2);font-size:13px;font-weight:700}
-.one-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.one-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.one-acts>*{min-width:0}
+.one-row .btn{padding-left:6px;padding-right:6px}
 .one-foot .link+.link{margin-left:14px}
 .one-foot{padding:14px 16px 18px}
 .one-foot .hint{margin:0 0 8px}
@@ -321,6 +327,13 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
           </div>
         </div>
         <div class="row">
+          <span class="lbl">GIF 바탕</span>
+          <div class="seg" role="group" aria-label="움직이는 GIF의 바탕" id="gifBgSeg">
+            <button type="button" data-gb="white" aria-pressed="true">흰색</button>
+            <button type="button" data-gb="clear" aria-pressed="false">투명</button>
+          </div>
+        </div>
+        <div class="row">
           <label for="tol">지우는 정도</label>
           <input type="range" id="tol" min="5" max="120" value="40"><span class="val" id="tolV">40</span>
         </div>
@@ -376,11 +389,13 @@ details.sec summary small{font-family:var(--body);color:var(--muted);font-size:1
     <h2 id="manyTitle">준비됐어요</h2>
     <button class="btn one-x" id="manyClose" type="button" aria-label="닫기">✕</button>
   </div>
-  <div class="where" id="manyWhere"></div>
+  <div class="res" id="manyGrid"></div>
+  <p class="hint res-tip" id="manyTip"></p>
   <div class="one-acts" id="manyActs"></div>
+  <div class="where" id="manyWhere" hidden></div>
   <div class="one-foot">
     <p class="hint" id="manyHint"></p>
-    <button class="link" id="manyAgain" type="button">다시 저장</button><button class="link" id="manyZip" type="button">ZIP 한 묶음으로 받기</button>
+    <button class="link" id="manyZip" type="button">ZIP 한 묶음으로 받기</button>
   </div>
 </dialog>
 <dialog class="one" id="out" aria-labelledby="outTitle">
@@ -410,7 +425,7 @@ const FRAMES = 14;                                   // 한 바퀴 프레임 수
 const PAD = 12;                                      // 안쪽 여백(%) — 움직여도 잘리지 않을 만큼
 const S = {
   img: null, name: "", sample: false, cols: 4, rows: 4, margin: 0, gutter: 0,
-  bg: "white", tol: 40, sizeMode: "360,360",
+  bg: "white", gifBg: "white", tol: 40, sizeMode: "360,360",
   fx: "bounce", delay: SPEED.normal, view: "cells",
   cells: [], busy: false, pop: true, dirty: true,
 };
@@ -692,6 +707,14 @@ function gifBytes(src) {
   const gif = GIFEncoder();
   for (let f = 0; f < FRAMES; f++) {
     drawFrame(ctx, src, f / FRAMES, S.fx, w, h);
+    if (S.gifBg === "white") { // 가장 무난한 꼴: 흰 바탕 위의 온전한 그림. 투명을 못 그리는 앱에서도 그대로 보입니다
+      ctx.globalCompositeOperation = "destination-over"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "source-over";
+      const full = ctx.getImageData(0, 0, w, h).data, pal = quantize(full, 256);
+      for (const c of pal) if (c[0] > 246 && c[1] > 246 && c[2] > 246) c[0] = c[1] = c[2] = 255;
+      gif.writeFrame(applyPalette(full, pal), w, h, { palette: pal, delay: S.delay, repeat: 0 });
+      continue;
+    }
     const data = ctx.getImageData(0, 0, w, h).data;
     // 투명한 곳은 색 계산에서 빼고, 마지막 색 하나를 투명 전용으로 씁니다
     const opaque = [], mask = new Uint8Array(w * h);
@@ -845,7 +868,7 @@ async function saveOne(kind) {
     await yieldUI();
     const blob = one.file && one.file.name.endsWith("." + kind) ? one.file : await makeBlob(cell, kind);
     closeOne(); // 알림이 가려지지 않게 먼저 닫습니다
-    if (PHONE) await deliver([new File([blob], fname(cell, kind), { type: blob.type })], kind);
+    if (PHONE) await deliver([new File([blob], fname(cell, kind), { type: blob.type })], kind, true);
     else await saveFile(fname(cell, kind), blob);
   } catch (e) { console.error(e); closeOne(); toast("만드는 중 문제가 생겼어요: " + (e.message || e)); }
   finally { S.busy = false; updateSel(); }
@@ -861,31 +884,64 @@ $("oneShare").addEventListener("click", async () => {
   }
 });
 
-/* ---------- 폰: 낱개로 바로 저장하고, 어디에 있는지 알려 줍니다 ---------- */
+/* ---------- 폰: 만든 그림을 먼저 보여 주고, 거기서 저장하거나 보냅니다 ---------- */
 const PHONE = TOUCH && !window.claude;
 const SHARE_MAX = 10; // 크롬은 한 번에 10개까지만 보낼 수 있습니다
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const many = { files: [], kind: "gif" };
-async function saveEach(files) {
+const many = { files: [], kind: "gif", urls: [] };
+if (PHONE) $("savePng").textContent = "PNG 만들기";
+async function saveEach(files, step) {
   for (let i = 0; i < files.length; i++) {
     download(files[i].name, files[i]);
-    if (files.length > 1) { status(`저장하는 중 ${i + 1}/${files.length}`, 92 + (i + 1) / files.length * 8); await sleep(i ? 300 : 900); }
+    if (files.length > 1) { if (step) step(i + 1); await sleep(i ? 300 : 900); }
   }
-  status("", 0);
 }
-async function deliver(files, kind) {
-  // 안드로이드는 다운로드 폴더에 바로 저장합니다. 아이폰은 보내기 창의 ‘이미지 저장’이 사진 앱으로 가는 길이라 저장하지 않고 창만 엽니다
-  const saved = !((IS_IOS || IN_APP) && CAN_SHARE);
-  if (saved) await saveEach(files);
+const shareFail = (e) => { if (!e || e.name !== "AbortError") $("manyHint").textContent = "보내기 창을 열 수 없었어요. 그림을 길게 눌러 저장해 주세요."; };
+async function deliver(files, kind, saveNow) {
   status("", 0);
-  many.files = files; many.kind = kind;
-  const n = files.length, acts = $("manyActs");
-  $("manyTitle").textContent = saved ? (n === 1 ? "저장했어요" : `${n}개를 저장했어요`) : (n === 1 ? "준비됐어요" : `${n}개가 준비됐어요`);
-  $("manyWhere").innerHTML = !saved
-    ? "<div><b>보내거나 저장하려면</b>아래 버튼을 누르면 보내기 창이 열립니다. 카카오톡을 고르면 바로 보내지고, ‘이미지 저장’을 고르면 사진 앱에 들어갑니다.</div>"
+  many.urls.forEach((u) => URL.revokeObjectURL(u));
+  many.files = files; many.kind = kind; many.urls = [];
+  const n = files.length, acts = $("manyActs"), grid = $("manyGrid"), where = $("manyWhere");
+  // 안드로이드는 다운로드 폴더에 저장합니다. 아이폰은 보내기 창의 ‘이미지 저장’이 사진 앱으로 가는 길이라 창을 엽니다
+  const canSave = !((IS_IOS || IN_APP) && CAN_SHARE);
+  $("manyTitle").textContent = `${kind === "gif" ? "움직이는 GIF" : "PNG"} ${n}개를 만들었어요`;
+  grid.textContent = ""; grid.classList.toggle("few", n < 4);
+  files.forEach((f, i) => { // 실제 파일을 그대로 보여 줍니다. 여기서 움직이면 저장한 파일도 움직입니다
+    const url = URL.createObjectURL(f); many.urls.push(url);
+    const img = document.createElement("img");
+    img.src = url; img.alt = `${i + 1}번째 그림`; img.tabIndex = 0; img.setAttribute("role", "button");
+    const go = async () => {
+      if (CAN_SHARE) { try { await navigator.share({ files: [f] }); } catch (e) { shareFail(e); } }
+      else { download(f.name, f); $("manyHint").textContent = `저장했어요 · ${f.name}`; }
+    };
+    img.addEventListener("click", go);
+    img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    grid.appendChild(img);
+  });
+  $("manyTip").textContent = (kind === "gif" ? "지금 보이는 그대로 움직이는 파일입니다. " : "")
+    + (CAN_SHARE ? "그림을 누르면 그 그림만 카톡으로 보낼 수 있어요." : "그림을 누르면 그 그림만 저장됩니다.");
+  where.hidden = canSave;
+  where.innerHTML = !canSave
+    ? "<div><b>보내거나 저장하려면</b>보내기 창에서 카카오톡을 고르면 바로 보내지고, ‘이미지 저장’을 고르면 사진 앱에 들어갑니다.</div>"
     : IS_IOS ? "<div><b>저장된 곳</b>‘파일’ 앱의 다운로드 폴더예요.</div>"
     : "<div><b>저장된 곳</b>‘내 파일’ 앱의 다운로드(Download) 폴더예요. 갤러리에서는 ‘다운로드’ 앨범에 보입니다.</div><div><b>카톡으로 보내려면</b>대화방에서 ＋ › 앨범을 열고 방금 저장한 그림을 고르세요.</div>";
   acts.textContent = "";
+  const button = (label, primary, fn) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = primary ? "btn primary" : "btn"; el.textContent = label;
+    el.addEventListener("click", () => fn(el));
+    return el;
+  };
+  let save = null;
+  if (canSave) {
+    save = async (el) => {
+      el.disabled = true;
+      await saveEach(files, (i) => { el.textContent = `저장하는 중 ${i}/${n}`; });
+      el.disabled = false; el.textContent = "저장했어요 · 다시 저장";
+      where.hidden = false; where.scrollIntoView({ block: "nearest" });
+    };
+    acts.appendChild(button(n === 1 ? "폰에 저장" : `${n}개 모두 폰에 저장`, true, save));
+  }
   let parts = 0;
   if (CAN_SHARE) {
     const max = IS_IOS ? n : SHARE_MAX, size = Math.ceil(n / Math.ceil(n / max));
@@ -893,41 +949,23 @@ async function deliver(files, kind) {
     const row = document.createElement("div"); row.className = "one-row";
     for (let i = 0; i < parts; i++) {
       const part = files.slice(i * size, (i + 1) * size);
-      const label = parts === 1 ? (saved ? "카톡으로 바로 보내기" : "보내기 창 열기") : parts === 2 ? `${i ? "뒤" : "앞"} ${part.length}개 보내기` : `${i * size + 1}~${i * size + part.length}번째 보내기`;
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = saved ? "btn" : "btn primary"; btn.textContent = label;
-      btn.addEventListener("click", async () => {
-        try { await navigator.share({ files: part }); btn.textContent = "보냈어요 · 다시 보내기"; }
-        catch (e) {
-          if (e && e.name === "AbortError") return; // 보내기 창을 그냥 닫은 경우
-          $("manyHint").textContent = saved ? "보내기 창을 열 수 없었어요. 저장된 그림을 카톡 앨범에서 골라 보내 주세요." : "보내기 창을 열 수 없었어요. 그림을 하나씩 눌러 보내 주세요.";
-        }
-      });
-      row.appendChild(btn);
-    }
-    if (saved) {
-      const cap = document.createElement("p"); cap.className = "one-cap";
-      cap.textContent = parts > 1 ? "앨범을 거치지 않고 카톡으로 바로 보내기" : "앨범을 거치지 않고 보내려면";
-      acts.appendChild(cap);
+      const label = parts === 1 ? (canSave ? "카톡으로 바로 보내기" : "보내기 창 열기") : parts === 2 ? `${i ? "뒤" : "앞"} ${part.length}개 보내기` : `${i * size + 1}~${i * size + part.length}번째 보내기`;
+      row.appendChild(button(label, !canSave, async (el) => {
+        try { await navigator.share({ files: part }); el.textContent = parts === 1 ? "보냈어요 · 다시 보내기" : label.replace("보내기", "보냈어요"); } catch (e) { shareFail(e); }
+      }));
     }
     acts.appendChild(row);
   }
-  if (saved) {
-    const ok = document.createElement("button");
-    ok.type = "button"; ok.className = "btn primary"; ok.textContent = "확인";
-    ok.addEventListener("click", () => $("many").close());
-    acts.appendChild(ok);
-  }
-  $("manyHint").textContent = (parts > 1 ? "한 번에 10개까지만 보낼 수 있어 둘로 나눴어요. " : "")
-    + (saved && n > 1 ? "‘여러 파일 다운로드’를 물으면 허용을 눌러 주세요. 그림이 안 보이면 아래에서 다시 받을 수 있어요."
-      : saved ? "그림이 안 보이면 아래에서 다시 받을 수 있어요." : "");
-  $("manyAgain").hidden = !saved; $("manyZip").hidden = n < 2;
+  $("manyHint").textContent = (canSave && n > 1 ? "저장할 때 ‘여러 파일 다운로드’를 물으면 허용을 눌러 주세요. " : "")
+    + (parts > 1 ? "보내기는 한 번에 10개까지라 둘로 나눴어요." : "");
+  $("manyZip").hidden = n < 2;
   if (!$("many").open) $("many").showModal();
+  $("many").scrollTop = 0;
+  if (saveNow && save) save(acts.querySelector("button"));
 }
-$("many").addEventListener("close", () => { many.files = []; });
-$("manyAgain").addEventListener("click", async () => {
-  if (!many.files.length) return;
-  await saveEach(many.files); toast("다시 저장했어요");
+$("many").addEventListener("close", () => {
+  many.urls.forEach((u) => URL.revokeObjectURL(u));
+  many.files = []; many.urls = []; $("manyGrid").textContent = "";
 });
 $("manyZip").addEventListener("click", async () => {
   const files = many.files, kind = many.kind; $("many").close();
@@ -943,10 +981,11 @@ function updateSel() {
     const b = document.createElement("b"); b.textContent = S.sample ? "예시 시트" : S.name;
     info.append(b, ` · ${S.cols}×${S.rows} = ${n}칸 · 한 칸 ${o.width}×${o.height}`);
   }
-  $("selLbl").textContent = on === 0 ? "고른 칸이 없어요" : on === 1 ? "1칸 · 파일 하나" : `${on === n ? `${n}칸 모두` : `${n}칸 중 ${on}칸`} · ${PHONE ? "낱개로 저장" : "ZIP 한 묶음"}`;
+  $("selLbl").textContent = on === 0 ? "고른 칸이 없어요" : on === 1 ? "1칸 · 파일 하나" : `${on === n ? `${n}칸 모두` : `${n}칸 중 ${on}칸`} · ${PHONE ? "낱개 파일" : "ZIP 한 묶음"}`;
   $("saveGif").disabled = S.busy || on === 0 || S.fx === "none";
   $("savePng").disabled = S.busy || on === 0;
-  $("saveGif").innerHTML = S.fx === "none" ? "움직이는 GIF 저장 <span>움직임을 먼저 고르세요</span>" : "움직이는 GIF 저장";
+  const gifLbl = PHONE ? "움직이는 GIF 만들기" : "움직이는 GIF 저장";
+  $("saveGif").innerHTML = S.fx === "none" ? `${gifLbl} <span>움직임을 먼저 고르세요</span>` : gifLbl;
   $("selAll").hidden = on === n;
   S.dirty = true;
 }
@@ -974,6 +1013,10 @@ $("speedSeg").addEventListener("click", (e) => {
   S.delay = SPEED[b.dataset.sp]; press($("speedSeg"), "sp", b.dataset.sp); S.dirty = true;
 });
 $("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.view); });
+$("gifBgSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.gifBg = b.dataset.gb; press($("gifBgSeg"), "gb", S.gifBg);
+});
 $("bgSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   S.bg = b.dataset.bg; press($("bgSeg"), "bg", S.bg); setView("cells"); resplit();
