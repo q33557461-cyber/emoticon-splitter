@@ -802,6 +802,7 @@ if (IN_APP) {
     : `${where}에서 열면 작동하지 않아, 다른 브라우저에서 만들어야 합니다. 화면 구석의 메뉴(⋯ 또는 공유)에서 ‘Safari로 열기’를 눌러 주세요.`;
   $("outHint").textContent = canJump ? "이동 버튼이 듣지 않으면 화면 구석의 메뉴(⋮ 또는 공유)에서 ‘다른 브라우저로 열기’를 눌러 주세요." : "주소를 복사해 Safari에 붙여 넣어도 됩니다.";
   $("inappOpen").hidden = $("outOpen").hidden = !canJump;
+  $("outCopy").hidden = canJump; // 이동 버튼이 있으면 주소 복사는 보이지 않게. 이동할 수 없는 곳(아이폰의 다른 앱)에서만 남깁니다
   $("inapp").hidden = false;
   $("inappOpen").textContent = $("outOpen").textContent = "이동";
   $("out").showModal(); // 들어오자마자, 시트를 올리기 전에 알립니다
